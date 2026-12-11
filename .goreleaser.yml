@@ -62,7 +62,7 @@ nfpms:
     homepage: https://github.com/arran4/
     maintainer: Arran Ubels <arran@ubels.com.au>
     description: NA
-    license: Private
+    license: BSD-3-Clause
     formats:
       - apk
       - deb
@@ -82,13 +82,5 @@ nfpms:
         file_info:
           mode: 0644
 
-homebrew_casks:
-  -
-    repository:
-      owner: arran4
-      name: homebrew-tap
-      branch: "{{.ProjectName}}-{{.Version}}"
-      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
-      pull_request:
-        enabled: true
-        draft: false
+release:
+  draft: true

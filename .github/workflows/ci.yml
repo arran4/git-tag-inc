@@ -519,5 +519,20 @@ jobs:
             ${{ contains(needs.release-context.outputs.release_tag, '-test') && '--snapshot' || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
           GORELEASER_CURRENT_TAG: ${{ needs.release-context.outputs.release_tag }}
+      - name: Attach package definitions
+        if: ${{ !contains(needs.release-context.outputs.release_tag, '-test') }}
+        uses: arran4/pull-packager@v0.0.14
+        with:
+          mode: release
+          tag: ${{ needs.release-context.outputs.release_tag }}
+          upload: 'true'
+      - name: Publish verified draft
+        if: ${{ !contains(needs.release-context.outputs.release_tag, '-test') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-context.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          test -s candidate/pull-packager-index.json
+          gh release edit "$TAG" --draft=false
