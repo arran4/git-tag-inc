@@ -16,6 +16,11 @@ jobs:
           mode: release
           tag: v1.3.10
           output: candidate
-          targets: cask,arch,nix,ebuild-binary
+          targets: cask,arch,nix,ebuild-binary,scoop,winget,chocolatey
       - name: Verify package index
         run: jq -e '.files | length > 0' candidate/pull-packager-index.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-candidate
+          path: candidate/
+          if-no-files-found: error
