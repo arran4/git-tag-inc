@@ -522,7 +522,7 @@ jobs:
           GORELEASER_CURRENT_TAG: ${{ needs.release-context.outputs.release_tag }}
       - name: Attach package definitions
         if: ${{ !contains(needs.release-context.outputs.release_tag, '-test') }}
-        uses: arran4/pull-packager@v0.0.14
+        uses: arran4/pull-packager@latest
         with:
           mode: release
           tag: ${{ needs.release-context.outputs.release_tag }}

@@ -9,9 +9,8 @@
     "winget": {},
     "chocolatey": {},
     "ebuild-binary": {
-      "category": "dev-vcs"
+      "category": "dev-vcs",
+      "arm-variant": "armv7"
     }
   }
 }
--- adoption-blockers.txt --
-Discover both git-tag-inc and git-tag-cmp from GoReleaser; verify all recipe formats install both. Select ARMv7 explicitly or by a documented safe policy; verify manpage archive members and optional docs. No duplicate binary list in producer config.
