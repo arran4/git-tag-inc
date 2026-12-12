@@ -1,0 +1,26 @@
+name: Pull Packager candidate verification
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: arran4/pull-packager@latest
+        with:
+          mode: release
+          tag: v1.3.10
+          output: candidate
+          targets: cask,arch,nix,ebuild-binary,scoop,winget,chocolatey
+      - name: Verify package index
+        run: jq -e '.files | length > 0' candidate/pull-packager-index.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-candidate
+          path: candidate/
+          if-no-files-found: error
