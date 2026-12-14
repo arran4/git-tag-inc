@@ -156,3 +156,34 @@ false
 ```
 
 See the `man/git-tag-cmp.md` manual for the full list of supported operators.
+
+## Release planning and remote preparation
+
+The optional commands below support a stable-based release policy without changing
+ordinary local tagging or existing tag naming rules. They work with any configured
+Git remote; no hosting-provider API or release publisher is involved.
+
+```sh
+git-tag-inc plan-release --remote origin patch rc
+git-tag-inc prepare-release --remote origin --branch main --commit "$(git rev-parse HEAD)" minor
+git-tag-inc prepare-release --remote origin --branch main --commit "$(git rev-parse HEAD)" --existing-tag v1.2.3
+```
+
+The planner reads the remote tag inventory, selects the highest plain stable
+version (or v0.0.0), and increments major, minor or patch. An optional alpha,
+beta, rc, next, test or uat suffix continues the corresponding counter only
+on the intended version line. Naming mode is configurable with `--mode`
+(default legacy); ordinary tag increment commands remain unchanged.
+
+Preparation requires an exact full commit hash, matching local HEAD and the
+authoritative remote branch. It pushes a single lightweight tag without force,
+checks the remote result, and accepts annotated or lightweight recovery tags
+only if their peeled target matches that commit. Recovery is explicit and
+never creates a missing tag. Use `--dry` to validate without pushing. A remote
+must have a single matching fetch and push URL. Git credentials are managed
+by the caller. A remote branch can still move after the last check; use a
+repository's release serialization and branch protection as appropriate.
+
+Both commands print only the exact tag to standard output on success. The
+caller owns build/test validation, release publication and any subsequent
+workflow dispatch.

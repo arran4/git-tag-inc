@@ -55,6 +55,9 @@ var (
 )
 
 func main() {
+	if len(os.Args) > 1 && (os.Args[1] == "plan-release" || os.Args[1] == "prepare-release") {
+		os.Exit(releaseCommand(os.Args[1], os.Args[2:], os.Stdout, os.Stderr))
+	}
 	flag.Usage = Usage
 	flag.Parse()
 
