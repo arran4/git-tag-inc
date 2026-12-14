@@ -31,6 +31,7 @@ var (
 	showVersion      = flag.Bool("version", false, "Print version information")
 	dry              = flag.Bool("dry", false, "Dry run")
 	printVersionOnly = flag.Bool("print-version-only", false, "Print next version only")
+	outputTag        = flag.Bool("output-tag", false, "Print the exact resulting tag on successful local tagging or dry run")
 	ignore           = flag.Bool("ignore", true, "Ignore uncommitted files")
 	repeating        = flag.Bool("repeating", false, "Allow new tags to repeat a previous")
 	allowBackwards   = flag.Bool("allow-backwards", false, "Allow numeric arguments to decrease version counters")
@@ -239,6 +240,9 @@ func main() {
 	if err != nil {
 		log.Printf("Failed to create tag: %v", err)
 		os.Exit(1)
+	}
+	if *outputTag {
+		fmt.Println(highest.String())
 	}
 }
 

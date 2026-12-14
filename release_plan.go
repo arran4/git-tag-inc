@@ -73,7 +73,7 @@ func PlanRelease(tags []string, commands []string, mode string) (string, error) 
 		if !sameReleaseSeries(base, t) {
 			continue
 		}
-		if highest == nil || highest.LessThan(t) {
+		if highest == nil || highest.LessThan(t) || (!t.LessThan(highest) && t.String() > highest.String()) {
 			highest = t
 		}
 	}

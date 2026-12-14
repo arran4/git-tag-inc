@@ -204,9 +204,9 @@ func releaseCommand(operation string, args []string, stdout, stderr io.Writer) i
 	defer cancel()
 	tag, err := (releaseGit{}).release(ctx, req)
 	if err != nil {
-		fmt.Fprintln(stderr, err)
+		_, _ = fmt.Fprintln(stderr, err)
 		return 1
 	}
-	fmt.Fprintln(stdout, tag)
+	_, _ = fmt.Fprintln(stdout, tag)
 	return 0
 }

@@ -187,3 +187,5 @@ repository's release serialization and branch protection as appropriate.
 Both commands print only the exact tag to standard output on success. The
 caller owns build/test validation, release publication and any subsequent
 workflow dispatch.
+
+For ordinary local tagging, `--output-tag` prints the exact resulting tag after a successful operation (including dry runs); it does not change the operation itself. `--print-version-only` remains a calculation-only mode.
