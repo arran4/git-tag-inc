@@ -31,6 +31,7 @@ var (
 	showVersion      = flag.Bool("version", false, "Print version information")
 	dry              = flag.Bool("dry", false, "Dry run")
 	printVersionOnly = flag.Bool("print-version-only", false, "Print next version only")
+	outputTag        = flag.Bool("output-tag", false, "Print the exact resulting tag on successful local tagging or dry run")
 	ignore           = flag.Bool("ignore", true, "Ignore uncommitted files")
 	repeating        = flag.Bool("repeating", false, "Allow new tags to repeat a previous")
 	allowBackwards   = flag.Bool("allow-backwards", false, "Allow numeric arguments to decrease version counters")
@@ -40,6 +41,13 @@ var (
 	// "hybrid" or "octarine" which some teams use internally.
 	mode = flag.String("mode", "auto", "Naming mode: auto, semver, legacy, or arraneous")
 	baseVersion      = flag.String("base-version", "", "String mode: explicit base version to increment. If '-' is provided, reads from stdin. Operates entirely offline and bypasses git repository checks.")
+	stableBase       = flag.Bool("stable-base", false, "Select the highest stable version as the increment base")
+	releaseRemote    = flag.String("remote", "", "Use the named Git remote's tags instead of local tags")
+	releaseBranch    = flag.String("branch", "", "Authoritative remote branch for tag preparation")
+	releaseCommit    = flag.String("commit", "", "Full validated commit hash for tag preparation")
+	pushTag          = flag.Bool("push", false, "Prepare and push an immutable tag to the selected remote")
+	existingTag      = flag.String("existing-tag", "", "Recover an existing remote tag at the validated commit")
+	selectedTag      = flag.String("tag", "", "Explicit remote tag to select or create")
 
 	out io.Writer = os.Stderr
 )
@@ -101,7 +109,28 @@ func main() {
 		_, _ = fmt.Fprintf(out, "Version: %s (%s) by %s commit %s\n", version, date, builtBy, commit)
 	}
 	flags := gittaginc.CommandsToFlags(filteredArgs, *mode)
-	if !flags.Valid || (!flags.Major && !flags.Minor && !flags.Patch && !flags.Release && flags.Env == "" && flags.Stage == "") {
+	hasIncrement := flags.Major || flags.Minor || flags.Patch || flags.Release || flags.Env != "" || flags.Stage != ""
+	if *releaseRemote != "" || *pushTag || *existingTag != "" || *selectedTag != "" || *releaseBranch != "" || *releaseCommit != "" {
+		if baseVersionStr != "" || hasDash || !flags.Valid || (*existingTag != "" && *selectedTag != "") ||
+			((*existingTag != "" || *selectedTag != "") && hasIncrement) ||
+			(*existingTag == "" && *selectedTag == "" && !hasIncrement) {
+			log.Print("invalid combination of remote tag options and increment commands")
+			os.Exit(1)
+		}
+		req := releaseRequest{
+			remote: *releaseRemote, branch: *releaseBranch, commit: *releaseCommit,
+			existing: *existingTag, selected: *selectedTag, flags: flags,
+			stable: *stableBase, allowBackwards: *allowBackwards, skipForwards: *skipForwards,
+			prepare: *pushTag, dry: *dry,
+		}
+		if err := runRemoteRelease(req, os.Stdout); err != nil {
+			// Calculation-only mode discards the legacy diagnostic logger.
+			_, _ = fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if !flags.Valid || !hasIncrement {
 		Usage()
 		return
 	}
@@ -209,7 +238,25 @@ func main() {
 
 	_, _ = fmt.Fprintf(out, "Largest: %s (%s)\n", highest, currentHash)
 
-	if err := highest.Increment(flags, *allowBackwards, *skipForwards); err != nil {
+	if *stableBase {
+		tags, listErr := r.Tags()
+		if listErr != nil {
+			log.Printf("Failed to list tags: %v", listErr)
+			os.Exit(1)
+		}
+		var names []string
+		if listErr = tags.ForEach(func(ref *plumbing.Reference) error {
+			names = append(names, ref.Name().Short())
+			return nil
+		}); listErr != nil {
+			log.Printf("Failed to list tags: %v", listErr)
+			os.Exit(1)
+		}
+		highest, err = gittaginc.PlanRelease(names, flags, *allowBackwards, *skipForwards)
+	} else {
+		err = highest.Increment(flags, *allowBackwards, *skipForwards)
+	}
+	if err != nil {
 		_, _ = fmt.Fprintf(out, "%v\n", err)
 		os.Exit(1)
 	}
@@ -236,6 +283,9 @@ func main() {
 	if err != nil {
 		log.Printf("Failed to create tag: %v", err)
 		os.Exit(1)
+	}
+	if *outputTag {
+		fmt.Println(highest.String())
 	}
 }
 
