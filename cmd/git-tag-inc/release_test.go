@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/arran4/git-tag-inc"
 )
 
 func TestReleaseRemoteTransaction(t *testing.T) {
@@ -41,7 +43,7 @@ func TestReleaseRemoteTransaction(t *testing.T) {
 	g := releaseGit{dir: local}
 	req := releaseRequest{
 		remote: "upstream", branch: "release/next", commit: first,
-		commands: []string{"patch"}, mode: "legacy", prepare: true, dry: true,
+		flags: gittaginc.CommandsToFlags([]string{"patch"}, "legacy"), stable: true, prepare: true, dry: true,
 	}
 	assertTag := func(req releaseRequest, want string) {
 		t.Helper()
@@ -61,7 +63,7 @@ func TestReleaseRemoteTransaction(t *testing.T) {
 	if err != nil || tags["v0.1.1"] != first || tags["local-only"] != "" {
 		t.Fatalf("wrong remote tag: %v, %v", tags, err)
 	}
-	req.commands = nil
+	req.flags = gittaginc.CmdFlags{}
 	req.existing = "0.1.0"
 	assertTag(req, "v0.1.0") // annotated recovery
 	req.existing = "v0.1.1"
@@ -74,13 +76,13 @@ func TestReleaseRemoteTransaction(t *testing.T) {
 	second := git(local, "rev-parse", "HEAD")
 	req.commit = second
 	req.existing = ""
-	req.commands = []string{"patch"}
+	req.flags = gittaginc.CommandsToFlags([]string{"patch"}, "legacy")
 	if _, err := g.release(ctx, req); err == nil {
 		t.Fatal("accepted stale remote branch")
 	}
 	git(local, "push", "upstream", "HEAD:refs/heads/release/next")
 	req.existing = "v0.1.0"
-	req.commands = nil
+	req.flags = gittaginc.CmdFlags{}
 	if _, err := g.release(ctx, req); err == nil {
 		t.Fatal("recovered tag pointing to different commit")
 	}

@@ -20,14 +20,14 @@ func TestPlanRelease(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := PlanRelease(tt.tags, tt.commands, tt.mode)
-			if err != nil || got != tt.want {
+			got, err := PlanRelease(tt.tags, CommandsToFlags(tt.commands, tt.mode), false, false)
+			if err != nil || got.String() != tt.want {
 				t.Fatalf("PlanRelease = %q, %v; want %q", got, err, tt.want)
 			}
 		})
 	}
-	for _, commands := range [][]string{nil, {"patch", "minor"}, {"rc"}, {"patch", "unknown"}} {
-		if _, err := PlanRelease(nil, commands, ModeLegacy); err == nil {
+	for _, commands := range [][]string{{"patch", "unknown"}, {"rc", "beta"}} {
+		if _, err := PlanRelease(nil, CommandsToFlags(commands, ModeLegacy), false, false); err == nil {
 			t.Errorf("accepted invalid commands %v", commands)
 		}
 	}

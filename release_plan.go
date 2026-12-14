@@ -1,101 +1,76 @@
 package gittaginc
 
-import (
-	"fmt"
-	"regexp"
-)
+import "fmt"
 
-// stableReleaseTag deliberately excludes prereleases and legacy build counters.
-var stableReleaseTag = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+// IsStable reports whether a tag has no stage, environment or release counter.
+func (t *Tag) IsStable() bool {
+	return t != nil && t.Stage == nil && t.Test == nil && t.Uat == nil && t.Release == nil
+}
 
-// PlanRelease calculates a release from the highest stable version. A requested
-// stage or environment continues the counter for that next release line only.
-// It never inspects or changes a repository. Existing Increment rules determine
-// the actual version arithmetic and naming.
-func PlanRelease(tags []string, commands []string, mode string) (string, error) {
-	switch mode {
-	case "", "auto":
-		mode = ModeLegacy
-	case ModeLegacy, ModeSemver, ModeArraneous:
-	default:
-		return "", fmt.Errorf("unknown naming mode %q", mode)
+// HighestTag selects a parsed version using the existing tag ordering and
+// naming state. Stable selection is opt-in; unrecognised tags are ignored.
+func HighestTag(names []string, mode string, stable bool) *Tag {
+	startMode := mode
+	if startMode == "" || startMode == "auto" {
+		startMode = ModeSemver
 	}
-	if len(commands) < 1 || len(commands) > 2 {
-		return "", fmt.Errorf("expected one version increment and optional stage or environment")
-	}
-	switch commands[0] {
-	case "major", "minor", "patch":
-	case "release":
-		if mode != ModeArraneous {
-			return "", fmt.Errorf("release is a patch alias only in arraneous mode")
-		}
-	default:
-		return "", fmt.Errorf("expected major, minor or patch")
-	}
-	if len(commands) == 2 {
-		switch commands[1] {
-		case "alpha", "beta", "rc", "next", "test", "uat":
-		default:
-			return "", fmt.Errorf("unknown release stage or environment %q", commands[1])
-		}
-	}
-	base := &Tag{Mode: mode}
-	for _, name := range tags {
-		if !stableReleaseTag.MatchString(name) {
-			continue
-		}
+	highest := &Tag{Mode: startMode}
+	for _, name := range names {
 		t, err := ParseTag(name)
-		if err != nil {
-			return "", fmt.Errorf("parse stable tag %q: %w", name, err)
-		}
-		if base.LessThan(t) {
-			base = t
-			base.Mode = mode
-		}
-	}
-	flags := CommandsToFlags(commands, mode)
-	if !flags.Valid {
-		return "", fmt.Errorf("invalid commands for naming mode %q", mode)
-	}
-	if err := base.Increment(flags, false, false); err != nil {
-		return "", err
-	}
-	if len(commands) == 1 {
-		return base.String(), nil
-	}
-	var highest *Tag
-	for _, name := range tags {
-		t, err := ParseTag(name)
-		if err != nil || t.Major != base.Major || t.Minor != base.Minor || t.Patch != base.Patch ||
-			t.Release != nil {
+		if err != nil || (stable && !t.IsStable()) {
 			continue
 		}
-		if !sameReleaseSeries(base, t) {
-			continue
+		if mode != "" && mode != "auto" {
+			t.Mode = mode
 		}
-		if highest == nil || highest.LessThan(t) || (!t.LessThan(highest) && t.String() > highest.String()) {
+		if highest.LessThan(t) || (!t.LessThan(highest) && t.String() > highest.String()) {
 			highest = t
 		}
 	}
-	if highest == nil {
-		return base.String(), nil
-	}
-	highest.Mode = mode
-	if err := highest.Increment(CommandsToFlags(commands[1:], mode), false, false); err != nil {
-		return "", err
-	}
-	return highest.String(), nil
+	return highest
 }
 
-func sameReleaseSeries(a, b *Tag) bool {
-	switch {
-	case a.Stage != nil:
-		return b.Stage != nil && a.StageName == b.StageName && b.Test == nil && b.Uat == nil
-	case a.Test != nil:
-		return b.Stage == nil && b.Test != nil && b.Uat == nil
-	case a.Uat != nil:
-		return b.Stage == nil && b.Uat != nil && b.Test == nil
-	default:
-		return false
+// PlanRelease is the optional stable-based selection policy. It takes the
+// same parsed command state as ordinary increments and delegates transitions
+// to Tag.Increment. For an implicit suffix, continue the matching series on
+// the selected next version rather than restarting its counter.
+func PlanRelease(names []string, flags CmdFlags, allowBackwards, skipForwards bool) (*Tag, error) {
+	if !flags.Valid {
+		return nil, fmt.Errorf("invalid increment commands")
 	}
+	base := HighestTag(names, flags.Mode, true)
+	if err := base.Increment(flags, allowBackwards, skipForwards); err != nil {
+		return nil, err
+	}
+	if flags.Stage == "" && flags.Env == "" || flags.Release ||
+		flags.StageValue != nil || flags.EnvValue != nil {
+		return base, nil
+	}
+	var series *Tag
+	for _, name := range names {
+		t, err := ParseTag(name)
+		if err != nil || t.Major != base.Major || t.Minor != base.Minor || t.Patch != base.Patch ||
+			t.Release != nil || t.StageName != base.StageName ||
+			(t.Stage == nil) != (base.Stage == nil) ||
+			(t.Test == nil) != (base.Test == nil) || (t.Uat == nil) != (base.Uat == nil) {
+			continue
+		}
+		if series == nil || series.LessThan(t) || (!t.LessThan(series) && t.String() > series.String()) {
+			series = t
+		}
+	}
+	if series == nil {
+		return base, nil
+	}
+	if flags.Mode != "" && flags.Mode != "auto" {
+		series.Mode = flags.Mode
+	}
+	// The core version was already selected. Continue only the suffix
+	// transitions using the existing increment implementation.
+	flags.Major, flags.Minor, flags.Patch = false, false, false
+	flags.MajorValue, flags.MinorValue, flags.PatchValue = nil, nil, nil
+	if err := series.Increment(flags, allowBackwards, skipForwards); err != nil {
+		return nil, err
+	}
+	return series, nil
 }

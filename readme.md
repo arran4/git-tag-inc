@@ -10,7 +10,7 @@ Increments the version number and tags it. (You will need to push)
 ```
 
 Use `--version` to display build information and credits.
-Use `--print-version-only` to output the next version without tagging.
+Use `--print-version-only` to output the next version without tagging. Use `--output-tag` to print the exact resulting version after successful local tagging or a dry run.
 
 `--mode arraneous` switches to the legacy naming (patch becomes `release`).
 
@@ -41,6 +41,32 @@ still increases. For instance, `git-tag-inc --skip-forwards test2` upgrades
 ## Combinations work:
 * `patch test   => v0.0.1-test1 => v0.1.0-test1`
 * `patch rc2    => v0.1.0-rc4  => v0.1.1-rc2`
+
+## Release selection and preparation
+
+All release operations use the existing increment commands and naming mode.
+The default local tag behaviour is unchanged. Use `--stable-base` to select
+the highest stable version rather than the highest version including
+prereleases, and continue an implicit prerelease counter on the selected line.
+
+```bash
+git-tag-inc --stable-base --print-version-only patch rc
+git-tag-inc --remote origin --stable-base --print-version-only minor
+git-tag-inc --remote origin --branch main --commit "$(git rev-parse HEAD)" --stable-base --push minor
+git-tag-inc --remote origin --branch main --commit "$(git rev-parse HEAD)" --existing-tag v1.2.3
+```
+
+Remote preparation uses native Git credentials and the selected remote's tag
+inventory. `--push` requires the authoritative branch and exact validated
+commit, matching HEAD and the remote branch. It pushes one lightweight tag
+without force and verifies the remote result. An existing tag may be reused
+only at that same commit, including annotated tags. `--existing-tag` is
+recovery-only; `--tag` explicitly selects a tag for preparation and may create
+a missing tag. Both are mutually exclusive with increment commands.
+`--dry` or `--print-version-only` prevents pushing. The exact tag is printed
+on stdout. Pushes require a single matching fetch and push URL. A branch can
+still advance after the last check; the caller owns release serialization,
+validation, and publication. No GitHub-specific release API is used.
 
 ## Preventing backwards moves:
 * `test1` (when the last tag was `test3`) errors unless `--allow-backwards` is supplied.
@@ -156,36 +182,3 @@ false
 ```
 
 See the `man/git-tag-cmp.md` manual for the full list of supported operators.
-
-## Release planning and remote preparation
-
-The optional commands below support a stable-based release policy without changing
-ordinary local tagging or existing tag naming rules. They work with any configured
-Git remote; no hosting-provider API or release publisher is involved.
-
-```sh
-git-tag-inc plan-release --remote origin patch rc
-git-tag-inc prepare-release --remote origin --branch main --commit "$(git rev-parse HEAD)" minor
-git-tag-inc prepare-release --remote origin --branch main --commit "$(git rev-parse HEAD)" --existing-tag v1.2.3
-```
-
-The planner reads the remote tag inventory, selects the highest plain stable
-version (or v0.0.0), and increments major, minor or patch. An optional alpha,
-beta, rc, next, test or uat suffix continues the corresponding counter only
-on the intended version line. Naming mode is configurable with `--mode`
-(default legacy); ordinary tag increment commands remain unchanged.
-
-Preparation requires an exact full commit hash, matching local HEAD and the
-authoritative remote branch. It pushes a single lightweight tag without force,
-checks the remote result, and accepts annotated or lightweight recovery tags
-only if their peeled target matches that commit. Recovery is explicit and
-never creates a missing tag. Use `--dry` to validate without pushing. A remote
-must have a single matching fetch and push URL. Git credentials are managed
-by the caller. A remote branch can still move after the last check; use a
-repository's release serialization and branch protection as appropriate.
-
-Both commands print only the exact tag to standard output on success. The
-caller owns build/test validation, release publication and any subsequent
-workflow dispatch.
-
-For ordinary local tagging, `--output-tag` prints the exact resulting tag after a successful operation (including dry runs); it does not change the operation itself. `--print-version-only` remains a calculation-only mode.

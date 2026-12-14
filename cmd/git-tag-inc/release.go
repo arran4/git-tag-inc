@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os/exec"
@@ -116,16 +115,17 @@ func (g releaseGit) remoteTags(ctx context.Context, remote string) (map[string]s
 }
 
 type releaseRequest struct {
-	remote, branch, commit, existing, mode string
-	commands                               []string
-	prepare, dry                           bool
+	remote, branch, commit, existing, selected string
+	flags                                      gittaginc.CmdFlags
+	stable, allowBackwards, skipForwards         bool
+	prepare, dry                               bool
 }
 
 func (g releaseGit) release(ctx context.Context, req releaseRequest) (string, error) {
 	if err := g.remote(ctx, req.remote, req.prepare && !req.dry && req.existing == ""); err != nil {
 		return "", err
 	}
-	if req.prepare || req.existing != "" {
+	if req.prepare || req.existing != "" || req.selected != "" {
 		if err := g.verifyBranch(ctx, req.remote, req.branch, req.commit); err != nil {
 			return "", err
 		}
@@ -136,9 +136,6 @@ func (g releaseGit) release(ctx context.Context, req releaseRequest) (string, er
 	}
 	var tag string
 	if req.existing != "" {
-		if len(req.commands) != 0 {
-			return "", fmt.Errorf("existing-tag recovery cannot be combined with increment commands")
-		}
 		tag = "v" + strings.TrimPrefix(req.existing, "v")
 		if _, err := gittaginc.ParseTag(tag); err != nil {
 			return "", fmt.Errorf("invalid recovery tag: %w", err)
@@ -152,9 +149,28 @@ func (g releaseGit) release(ctx context.Context, req releaseRequest) (string, er
 	for name := range tags {
 		names = append(names, name)
 	}
-	tag, err = gittaginc.PlanRelease(names, req.commands, req.mode)
-	if err != nil {
-		return "", err
+	if req.selected != "" {
+		tag = "v" + strings.TrimPrefix(req.selected, "v")
+		if _, err := gittaginc.ParseTag(tag); err != nil {
+			return "", fmt.Errorf("invalid selected tag: %w", err)
+		}
+	} else {
+		var planned *gittaginc.Tag
+		if req.stable {
+			planned, err = gittaginc.PlanRelease(names, req.flags, req.allowBackwards, req.skipForwards)
+		} else {
+			planned = gittaginc.HighestTag(names, req.flags.Mode, false)
+			err = planned.Increment(req.flags, req.allowBackwards, req.skipForwards)
+		}
+		if err != nil {
+			return "", err
+		}
+		tag = planned.String()
+	}
+	if req.prepare {
+		if target, exists := tags[tag]; exists && target != req.commit {
+			return "", fmt.Errorf("tag %q already points to a different commit", tag)
+		}
 	}
 	if !req.prepare || req.dry {
 		return tag, nil
@@ -185,31 +201,19 @@ func (g releaseGit) release(ctx context.Context, req releaseRequest) (string, er
 	return tag, nil
 }
 
-func releaseCommand(operation string, args []string, stdout, stderr io.Writer) int {
-	flags := flag.NewFlagSet(operation, flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	var req releaseRequest
-	flags.StringVar(&req.remote, "remote", "origin", "configured Git remote")
-	flags.StringVar(&req.branch, "branch", "", "authoritative remote branch")
-	flags.StringVar(&req.commit, "commit", "", "full validated commit hash")
-	flags.StringVar(&req.existing, "existing-tag", "", "recover an existing immutable tag only")
-	flags.StringVar(&req.mode, "mode", "legacy", "naming mode: auto, legacy, semver or arraneous")
-	flags.BoolVar(&req.dry, "dry", false, "validate without pushing")
-	if err := flags.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return 0
-		}
-		return 2
+func runRemoteRelease(req releaseRequest, stdout io.Writer) error {
+	if req.remote == "" {
+		return fmt.Errorf("remote release options require --remote")
 	}
-	req.commands = flags.Args()
-	req.prepare = operation == "prepare-release"
+	if !req.prepare && !req.dry && req.existing == "" {
+		return fmt.Errorf("remote operations require --push or --print-version-only")
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	tag, err := (releaseGit{}).release(ctx, req)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, err)
-		return 1
+		return err
 	}
-	_, _ = fmt.Fprintln(stdout, tag)
-	return 0
+	_, err = fmt.Fprintln(stdout, tag)
+	return err
 }
