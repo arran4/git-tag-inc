@@ -36,6 +36,8 @@ func TestReleaseRemoteTransaction(t *testing.T) {
 	git(local, "push", "upstream", "HEAD:refs/heads/release/next")
 	git(local, "tag", "-a", "v0.1.0", "-m", "annotated")
 	git(local, "push", "upstream", "refs/tags/v0.1.0")
+	git(local, "tag", "-a", "local-only", "-m", "must not be pushed")
+	git(local, "config", "push.followTags", "true")
 	g := releaseGit{dir: local}
 	req := releaseRequest{
 		remote: "upstream", branch: "release/next", commit: first,
@@ -56,7 +58,7 @@ func TestReleaseRemoteTransaction(t *testing.T) {
 	req.dry = false
 	assertTag(req, "v0.1.1")
 	tags, err = g.remoteTags(ctx, req.remote)
-	if err != nil || tags["v0.1.1"] != first {
+	if err != nil || tags["v0.1.1"] != first || tags["local-only"] != "" {
 		t.Fatalf("wrong remote tag: %v, %v", tags, err)
 	}
 	req.commands = nil

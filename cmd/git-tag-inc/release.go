@@ -35,13 +35,16 @@ func (g releaseGit) run(ctx context.Context, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-func (g releaseGit) remote(ctx context.Context, remote string) error {
+func (g releaseGit) remote(ctx context.Context, remote string, writing bool) error {
 	if !remoteName.MatchString(remote) {
 		return fmt.Errorf("expected a configured Git remote name")
 	}
 	fetch, err := g.run(ctx, "remote", "get-url", "--all", remote)
 	if err != nil {
 		return err
+	}
+	if !writing {
+		return nil
 	}
 	push, err := g.run(ctx, "remote", "get-url", "--push", "--all", remote)
 	if err != nil {
@@ -119,7 +122,7 @@ type releaseRequest struct {
 }
 
 func (g releaseGit) release(ctx context.Context, req releaseRequest) (string, error) {
-	if err := g.remote(ctx, req.remote); err != nil {
+	if err := g.remote(ctx, req.remote, req.prepare && !req.dry && req.existing == ""); err != nil {
 		return "", err
 	}
 	if req.prepare || req.existing != "" {
@@ -171,7 +174,7 @@ func (g releaseGit) release(ctx context.Context, req releaseRequest) (string, er
 		}
 		return tag, nil
 	}
-	_, pushErr := g.run(ctx, "push", "--", req.remote, req.commit+":refs/tags/"+tag)
+	_, pushErr := g.run(ctx, "push", "--no-follow-tags", "--recurse-submodules=no", "--", req.remote, req.commit+":refs/tags/"+tag)
 	verified, verifyErr := g.remoteTags(ctx, req.remote)
 	if verifyErr != nil {
 		return "", errors.Join(pushErr, verifyErr)
