@@ -10,7 +10,7 @@ Increments the version number and tags it. (You will need to push)
 ```
 
 Use `--version` to display build information and credits.
-Use `--print-version-only` to output the next version without tagging.
+Use `--print-version-only` to output the next version without tagging. Use `--output-tag` to print the exact resulting version after successful local tagging or a dry run.
 
 `--mode arraneous` switches to the legacy naming (patch becomes `release`).
 
@@ -41,6 +41,32 @@ still increases. For instance, `git-tag-inc --skip-forwards test2` upgrades
 ## Combinations work:
 * `patch test   => v0.0.1-test1 => v0.1.0-test1`
 * `patch rc2    => v0.1.0-rc4  => v0.1.1-rc2`
+
+## Release selection and preparation
+
+All release operations use the existing increment commands and naming mode.
+The default local tag behaviour is unchanged. Use `--stable-base` to select
+the highest stable version rather than the highest version including
+prereleases, and continue an implicit prerelease counter on the selected line.
+
+```bash
+git-tag-inc --stable-base --print-version-only patch rc
+git-tag-inc --remote origin --stable-base --print-version-only minor
+git-tag-inc --remote origin --branch main --commit "$(git rev-parse HEAD)" --stable-base --push minor
+git-tag-inc --remote origin --branch main --commit "$(git rev-parse HEAD)" --existing-tag v1.2.3
+```
+
+Remote preparation uses native Git credentials and the selected remote's tag
+inventory. `--push` requires the authoritative branch and exact validated
+commit, matching HEAD and the remote branch. It pushes one lightweight tag
+without force and verifies the remote result. An existing tag may be reused
+only at that same commit, including annotated tags. `--existing-tag` is
+recovery-only; `--tag` explicitly selects a tag for preparation and may create
+a missing tag. Both are mutually exclusive with increment commands.
+`--dry` or `--print-version-only` prevents pushing. The exact tag is printed
+on stdout. Pushes require a single matching fetch and push URL. A branch can
+still advance after the last check; the caller owns release serialization,
+validation, and publication. No GitHub-specific release API is used.
 
 ## Preventing backwards moves:
 * `test1` (when the last tag was `test3`) errors unless `--allow-backwards` is supplied.
