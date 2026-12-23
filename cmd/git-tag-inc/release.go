@@ -21,17 +21,19 @@ var (
 // releaseGit uses the configured native Git transport and credentials. It does
 // not change the existing go-git implementation of ordinary local tagging.
 type releaseGit struct {
-	dir string
+	run func(context.Context, ...string) (string, error)
 }
 
-func (g releaseGit) run(ctx context.Context, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Dir = g.dir
-	out, err := cmd.Output()
-	if err != nil {
-		return "", fmt.Errorf("git %s: %w", args[0], err)
-	}
-	return strings.TrimSpace(string(out)), nil
+func nativeReleaseGit(dir string) releaseGit {
+	return releaseGit{run: func(ctx context.Context, args ...string) (string, error) {
+		cmd := exec.CommandContext(ctx, "git", args...)
+		cmd.Dir = dir
+		out, err := cmd.Output()
+		if err != nil {
+			return "", fmt.Errorf("git %s: %w", args[0], err)
+		}
+		return strings.TrimSpace(string(out)), nil
+	}}
 }
 
 func (g releaseGit) remote(ctx context.Context, remote string, writing bool) error {
@@ -117,7 +119,7 @@ func (g releaseGit) remoteTags(ctx context.Context, remote string) (map[string]s
 type releaseRequest struct {
 	remote, branch, commit, existing, selected string
 	flags                                      gittaginc.CmdFlags
-	stable, allowBackwards, skipForwards         bool
+	stable, allowBackwards, skipForwards       bool
 	prepare, dry                               bool
 }
 
@@ -210,7 +212,7 @@ func runRemoteRelease(req releaseRequest, stdout io.Writer) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	tag, err := (releaseGit{}).release(ctx, req)
+	tag, err := nativeReleaseGit("").release(ctx, req)
 	if err != nil {
 		return err
 	}
