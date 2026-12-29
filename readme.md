@@ -169,6 +169,15 @@ If you install `go-md2man` you can regenerate it from the Markdown source:
 go-md2man -in=man/git-tag-inc.md -out=man/git-tag-inc.1
 ```
 
+## Testing
+
+Run the ordinary Go tests with `go test ./...`. To exercise the built CLIs
+and native Git with temporary repositories, run the integration tests separately:
+
+```sh
+go test -tags=integration ./cmd/git-tag-inc -run '^(TestReleaseRemoteNativeGit|TestCLIExecutables)$'
+```
+
 ## git-tag-cmp
 
 You can use the included `git-tag-cmp` tool to compare tags or directories containing git repositories.

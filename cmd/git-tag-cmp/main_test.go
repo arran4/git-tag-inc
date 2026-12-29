@@ -1,24 +1,16 @@
 package main
 
 import (
-	"os"
-	"os/exec"
-	"runtime"
+	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/storage/memory"
 )
 
-func TestMain(t *testing.T) {
-	binaryName := "git-tag-cmp"
-	if runtime.GOOS == "windows" {
-		binaryName += ".exe"
-	}
-	buildCmd := exec.Command("go", "build", "-o", binaryName)
-	if err := buildCmd.Run(); err != nil {
-		t.Fatalf("Failed to build binary: %v", err)
-	}
-	defer func() { _ = os.Remove(binaryName) }()
-
+func TestRun(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     []string
@@ -78,34 +70,47 @@ func TestMain(t *testing.T) {
 		{"invalid_format", []string{"v1.0.0v2.0.0"}, "", 2, "Invalid format. Expected <tag1> <op> <tag2>\n"},
 		{"invalid_tag1", []string{"invalid<v1.0.0"}, "", 2, "Invalid tag or path: invalid\n"},
 		{"invalid_tag2", []string{"v1.0.0<invalid"}, "", 2, "Invalid tag or path: invalid\n"},
+		{"no_input", nil, "", 2, "Usage: git-tag-cmp <tag1> <op> <tag2>\n"},
+		{"args_take_priority", []string{"v1.0.0", "<", "v2.0.0"}, "invalid", 0, "true\n"},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			cmd := exec.Command("./"+binaryName, tc.args...)
-			if tc.stdin != "" {
-				cmd.Stdin = strings.NewReader(tc.stdin)
+			var stdout, stderr bytes.Buffer
+			if got := run(tc.args, strings.NewReader(tc.stdin), &stdout, &stderr); got != tc.expected {
+				t.Errorf("exit code = %d, want %d", got, tc.expected)
 			}
-
-			out, err := cmd.CombinedOutput()
-			exitCode := 0
-			if err != nil {
-				if exitErr, ok := err.(*exec.ExitError); ok {
-					exitCode = exitErr.ExitCode()
-				} else {
-					t.Fatalf("Failed to run binary: %v", err)
-				}
+			wantStdout, wantStderr := tc.out, ""
+			if tc.expected == 2 {
+				wantStdout, wantStderr = "", tc.out
 			}
-			if exitCode != tc.expected {
-				t.Errorf("Expected exit code %d, got %d. Output: %s", tc.expected, exitCode, out)
+			if got := stdout.String(); got != wantStdout {
+				t.Errorf("stdout = %q, want %q", got, wantStdout)
 			}
-			if tc.out != "" {
-				// Normalize output
-				actualOut := strings.ReplaceAll(string(out), "\r\n", "\n")
-				if !strings.HasSuffix(actualOut, tc.out) {
-					t.Errorf("Expected output %q, got %q", tc.out, actualOut)
-				}
+			if got := stderr.String(); got != wantStderr {
+				t.Errorf("stderr = %q, want %q", got, wantStderr)
 			}
 		})
+	}
+}
+
+func TestFindHighestVersionTag(t *testing.T) {
+	storage := memory.NewStorage()
+	repo, err := git.Init(storage, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash := plumbing.NewHash("1111111111111111111111111111111111111111")
+	for _, version := range []string{"v1.0.0", "not-a-version", "v2.0.0", "v1.9.0"} {
+		if err := storage.SetReference(plumbing.NewHashReference(plumbing.NewTagReferenceName(version), hash)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	highest, err := findHighestVersionTag(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if highest == nil || highest.String() != "v2.0.0" {
+		t.Fatalf("highest = %v, want v2.0.0", highest)
 	}
 }

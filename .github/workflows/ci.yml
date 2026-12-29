@@ -348,6 +348,22 @@ jobs:
       - name: Test
         run: go test ./... -v
 
+  go-integration:
+    name: CLI and native Git integration
+    needs: [route, discover]
+    if: ${{ needs.discover.outputs.has_go == 'true' && needs.route.outputs.run_code_checks == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test -tags=integration ./cmd/git-tag-inc -run '^(TestReleaseRemoteNativeGit|TestCLIExecutables)$'
+
   go-vet:
     name: Go vet
     needs: [route, discover]
@@ -415,7 +431,7 @@ jobs:
 
   release-validation:
     name: Release Validation Gate
-    needs: [route, discover, golangci, go-test, go-vet]
+    needs: [route, discover, golangci, go-test, go-integration, go-vet]
     if: |
       !failure() && !cancelled() &&
       needs.route.result == 'success' &&

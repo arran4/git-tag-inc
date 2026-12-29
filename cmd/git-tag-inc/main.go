@@ -154,13 +154,8 @@ func main() {
 		return
 	}
 
-	r, err := git.PlainOpen(".")
+	r, err := openRepository(".", log.Default())
 	if err != nil {
-		if errors.Is(err, git.ErrRepositoryNotExists) {
-			log.Printf("Error: %v. Are you in a git repository?", err)
-		} else {
-			log.Printf("Error opening repository: %v", err)
-		}
 		os.Exit(1)
 	}
 
@@ -287,6 +282,16 @@ func main() {
 	if *outputTag {
 		fmt.Println(highest.String())
 	}
+}
+
+func openRepository(dir string, logger *log.Logger) (*git.Repository, error) {
+	repo, err := git.PlainOpen(dir)
+	if errors.Is(err, git.ErrRepositoryNotExists) {
+		logger.Printf("Error: %v. Are you in a git repository?", err)
+	} else if err != nil {
+		logger.Printf("Error opening repository: %v", err)
+	}
+	return repo, err
 }
 
 func GetHash(r *git.Repository, lastSimilar *gittaginc.Tag) (string, error) {
