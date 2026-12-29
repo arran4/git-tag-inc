@@ -78,7 +78,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	input = strings.TrimSpace(input)
 
 	if input == "" {
-		fmt.Fprint(stderr, "Usage: git-tag-cmp <tag1> <op> <tag2>\n")
+		_, _ = fmt.Fprint(stderr, "Usage: git-tag-cmp <tag1> <op> <tag2>\n")
 		return 2
 	}
 
@@ -101,20 +101,20 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			op = strings.ToLower(parts[1])
 			tag2Str = parts[2]
 		} else {
-			fmt.Fprint(stderr, "Invalid format. Expected <tag1> <op> <tag2>\n")
+			_, _ = fmt.Fprint(stderr, "Invalid format. Expected <tag1> <op> <tag2>\n")
 			return 2
 		}
 	}
 
 	tag1 := getTagFromStrOrPath(tag1Str)
 	if tag1 == nil {
-		fmt.Fprintf(stderr, "Invalid tag or path: %s\n", tag1Str)
+		_, _ = fmt.Fprintf(stderr, "Invalid tag or path: %s\n", tag1Str)
 		return 2
 	}
 
 	tag2 := getTagFromStrOrPath(tag2Str)
 	if tag2 == nil {
-		fmt.Fprintf(stderr, "Invalid tag or path: %s\n", tag2Str)
+		_, _ = fmt.Fprintf(stderr, "Invalid tag or path: %s\n", tag2Str)
 		return 2
 	}
 
@@ -137,11 +137,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case "!=", "-ne", "ne", "not-equal", "notequal":
 		result = !equal
 	default:
-		fmt.Fprintf(stderr, "Unknown operator: %s\n", op)
+		_, _ = fmt.Fprintf(stderr, "Unknown operator: %s\n", op)
 		return 2
 	}
 
-	fmt.Fprintln(stdout, result)
+	_, _ = fmt.Fprintln(stdout, result)
 	if result {
 		return 0
 	}
