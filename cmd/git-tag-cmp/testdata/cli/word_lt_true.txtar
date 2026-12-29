@@ -1,0 +1,7 @@
+test: word lt true
+-- args.txt --
+v1.0.0
+lt
+v2.0.0
+-- STDOUT.txt --
+true

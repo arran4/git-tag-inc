@@ -1,0 +1,7 @@
+test: bash le true
+-- args.txt --
+v1.0.0
+-le
+v2.0.0
+-- STDOUT.txt --
+true

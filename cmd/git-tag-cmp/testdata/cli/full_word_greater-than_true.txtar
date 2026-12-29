@@ -1,0 +1,7 @@
+test: full word greater-than true
+-- args.txt --
+v2.0.0
+greater-than
+v1.0.0
+-- STDOUT.txt --
+true

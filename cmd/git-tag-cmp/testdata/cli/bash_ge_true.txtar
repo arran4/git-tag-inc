@@ -1,0 +1,7 @@
+test: bash ge true
+-- args.txt --
+v2.0.0
+-ge
+v1.0.0
+-- STDOUT.txt --
+true

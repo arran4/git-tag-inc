@@ -1,0 +1,9 @@
+test: args take priority
+-- args.txt --
+v1.0.0
+<
+v2.0.0
+-- STDIN.txt.quote --
+"invalid"
+-- STDOUT.txt --
+true

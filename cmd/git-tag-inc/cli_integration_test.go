@@ -3,8 +3,10 @@
 package main
 
 import (
-	"bytes"
 	"context"
+	"embed"
+	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/arran4/git-tag-inc"
+	"github.com/arran4/git-tag-inc/internal/clitest"
 )
 
 // This integration test exercises the real Git transport, including annotated
@@ -97,53 +100,34 @@ func TestReleaseRemoteNativeGit(t *testing.T) {
 	}
 }
 
+//go:embed testdata/cli-exec/*/*.txtar
+var executableFixtures embed.FS
+
 func TestCLIExecutables(t *testing.T) {
 	dir := t.TempDir()
 	inc := buildCLI(t, dir, "git-tag-inc", ".")
 	cmp := buildCLI(t, dir, "git-tag-cmp", "../git-tag-cmp")
 	isolateGit(t)
 
-	tests := []struct {
-		name, executable string
-		args             []string
-		input            string
-		wantCode         int
-		wantOut, wantErr string
-	}{
-		{
-			name: "no repository", executable: inc, args: []string{"patch"}, wantCode: 1,
-			wantErr: "Error: repository does not exist. Are you in a git repository?\n",
-		},
-		{
-			name: "compare arguments", executable: cmp, args: []string{"v1.0.0", "<", "v2.0.0"},
-			wantOut: "true\n",
-		},
-		{
-			name: "compare stdin", executable: cmp, input: "v2.0.0 < v1.0.0",
-			wantCode: 1, wantOut: "false\n",
-		},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			cmd := exec.CommandContext(t.Context(), tc.executable, tc.args...)
-			cmd.Dir = dir
-			cmd.Stdin = strings.NewReader(tc.input)
-			var stdout, stderr bytes.Buffer
-			cmd.Stdout = &stdout
-			cmd.Stderr = &stderr
-			err := cmd.Run()
-			if cmd.ProcessState == nil {
-				t.Fatalf("run %s: %v", tc.executable, err)
-			}
-			if got := cmd.ProcessState.ExitCode(); got != tc.wantCode {
-				t.Errorf("exit code = %d, want %d (error %v)", got, tc.wantCode, err)
-			}
-			if got := stdout.String(); got != tc.wantOut {
-				t.Errorf("stdout = %q, want %q", got, tc.wantOut)
-			}
-			if got := stderr.String(); got != tc.wantErr {
-				t.Errorf("stderr = %q, want %q", got, tc.wantErr)
-			}
+	for _, executable := range []struct {
+		name, path string
+	}{{"inc", inc}, {"cmp", cmp}} {
+		t.Run(executable.name, func(t *testing.T) {
+			clitest.Run(t, executableFixtures, "testdata/cli-exec/"+executable.name+"/*.txtar",
+				func(t *testing.T, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+					cmd := exec.CommandContext(t.Context(), executable.path, args...)
+					cmd.Dir = dir
+					cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
+					err := cmd.Run()
+					if err == nil {
+						return 0
+					}
+					var exitErr *exec.ExitError
+					if !errors.As(err, &exitErr) {
+						t.Fatalf("run %s: %v", executable.name, err)
+					}
+					return exitErr.ExitCode()
+				})
 		})
 	}
 }

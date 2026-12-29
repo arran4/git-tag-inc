@@ -1,0 +1,7 @@
+test: word eq true
+-- args.txt --
+v1.0.0
+eq
+v1.0.0
+-- STDOUT.txt --
+true

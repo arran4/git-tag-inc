@@ -1,0 +1,7 @@
+test: not equal false
+-- args.txt --
+v1.0.0!=v1.0.0
+-- STDOUT.txt --
+false
+-- STATUS --
+1

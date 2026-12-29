@@ -1,0 +1,7 @@
+test: full word greater-than-or-equal true
+-- args.txt --
+v2.0.0
+greater-than-or-equal
+v1.0.0
+-- STDOUT.txt --
+true

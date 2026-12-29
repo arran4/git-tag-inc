@@ -1,0 +1,7 @@
+test: actual executable fails in a directory with no Git repository
+-- args.txt --
+patch
+-- STDERR.txt --
+Error: repository does not exist. Are you in a git repository?
+-- STATUS --
+1

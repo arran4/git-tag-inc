@@ -1,0 +1,2 @@
+# TXTAR stream expectations are byte-exact on every checkout.
+*.txtar text eol=lf

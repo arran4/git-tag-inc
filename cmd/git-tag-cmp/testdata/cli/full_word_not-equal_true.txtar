@@ -1,0 +1,7 @@
+test: full word not-equal true
+-- args.txt --
+v1.0.0
+not-equal
+v2.0.0
+-- STDOUT.txt --
+true

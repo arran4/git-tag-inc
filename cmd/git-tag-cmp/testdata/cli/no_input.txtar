@@ -1,0 +1,5 @@
+test: no input
+-- STDERR.txt --
+Usage: git-tag-cmp <tag1> <op> <tag2>
+-- STATUS --
+2

@@ -1,0 +1,7 @@
+test: invalid format
+-- args.txt --
+v1.0.0v2.0.0
+-- STDERR.txt --
+Invalid format. Expected <tag1> <op> <tag2>
+-- STATUS --
+2

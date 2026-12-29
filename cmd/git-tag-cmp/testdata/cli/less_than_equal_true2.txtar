@@ -1,0 +1,5 @@
+test: less than equal true2
+-- args.txt --
+v1.0.0<=v1.0.0
+-- STDOUT.txt --
+true

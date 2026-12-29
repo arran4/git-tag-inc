@@ -1,0 +1,7 @@
+test: bash gt true
+-- args.txt --
+v2.0.0
+-gt
+v1.0.0
+-- STDOUT.txt --
+true

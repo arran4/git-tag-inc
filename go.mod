@@ -6,6 +6,7 @@ require (
 	github.com/go-git/go-git/v5 v5.19.2
 	github.com/pkg/errors v0.9.1
 	golang.org/x/image v0.41.0
+	golang.org/x/tools v0.42.0
 )
 
 require (

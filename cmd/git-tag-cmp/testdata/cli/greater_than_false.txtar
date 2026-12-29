@@ -1,0 +1,7 @@
+test: greater than false
+-- args.txt --
+v1.0.0>v2.0.0
+-- STDOUT.txt --
+false
+-- STATUS --
+1

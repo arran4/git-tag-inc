@@ -1,0 +1,7 @@
+test: actual executable receives non-newline-terminated input on stdin
+-- STDIN.txt.quote --
+"v2.0.0 < v1.0.0"
+-- STDOUT.txt --
+false
+-- STATUS --
+1

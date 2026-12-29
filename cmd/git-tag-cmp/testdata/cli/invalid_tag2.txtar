@@ -1,0 +1,7 @@
+test: invalid tag2
+-- args.txt --
+v1.0.0<invalid
+-- STDERR.txt --
+Invalid tag or path: invalid
+-- STATUS --
+2

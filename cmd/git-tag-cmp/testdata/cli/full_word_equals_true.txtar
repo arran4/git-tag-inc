@@ -1,0 +1,7 @@
+test: full word equals true
+-- args.txt --
+v1.0.0
+equals
+v1.0.0
+-- STDOUT.txt --
+true

@@ -1,0 +1,7 @@
+test: full word notequal true
+-- args.txt --
+v1.0.0
+notequal
+v2.0.0
+-- STDOUT.txt --
+true
