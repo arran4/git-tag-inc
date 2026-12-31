@@ -55,25 +55,31 @@ func getTagFromStrOrPath(input string) *gittaginc.Tag {
 }
 
 func main() {
+	var stdin io.Reader
+	if len(os.Args) == 1 {
+		if stat, err := os.Stdin.Stat(); err == nil && stat.Mode()&os.ModeCharDevice == 0 {
+			stdin = os.Stdin
+		}
+	}
+	os.Exit(run(os.Args[1:], stdin, os.Stdout, os.Stderr))
+}
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	var input string
-	if len(os.Args) > 1 {
-		input = strings.Join(os.Args[1:], " ")
-	} else {
-		// Read from stdin
-		stat, _ := os.Stdin.Stat()
-		if (stat.Mode() & os.ModeCharDevice) == 0 {
-			bytes, err := io.ReadAll(os.Stdin)
-			if err == nil {
-				input = string(bytes)
-			}
+	if len(args) > 0 {
+		input = strings.Join(args, " ")
+	} else if stdin != nil {
+		data, err := io.ReadAll(stdin)
+		if err == nil {
+			input = string(data)
 		}
 	}
 
 	input = strings.TrimSpace(input)
 
 	if input == "" {
-		fmt.Fprintf(os.Stderr, "Usage: git-tag-cmp <tag1> <op> <tag2>\n")
-		os.Exit(2)
+		_, _ = fmt.Fprint(stderr, "Usage: git-tag-cmp <tag1> <op> <tag2>\n")
+		return 2
 	}
 
 	// First try to parse with standard operators
@@ -95,21 +101,21 @@ func main() {
 			op = strings.ToLower(parts[1])
 			tag2Str = parts[2]
 		} else {
-			fmt.Fprintf(os.Stderr, "Invalid format. Expected <tag1> <op> <tag2>\n")
-			os.Exit(2)
+			_, _ = fmt.Fprint(stderr, "Invalid format. Expected <tag1> <op> <tag2>\n")
+			return 2
 		}
 	}
 
 	tag1 := getTagFromStrOrPath(tag1Str)
 	if tag1 == nil {
-		fmt.Fprintf(os.Stderr, "Invalid tag or path: %s\n", tag1Str)
-		os.Exit(2)
+		_, _ = fmt.Fprintf(stderr, "Invalid tag or path: %s\n", tag1Str)
+		return 2
 	}
 
 	tag2 := getTagFromStrOrPath(tag2Str)
 	if tag2 == nil {
-		fmt.Fprintf(os.Stderr, "Invalid tag or path: %s\n", tag2Str)
-		os.Exit(2)
+		_, _ = fmt.Fprintf(stderr, "Invalid tag or path: %s\n", tag2Str)
+		return 2
 	}
 
 	lessThan := tag1.LessThan(tag2)
@@ -131,14 +137,13 @@ func main() {
 	case "!=", "-ne", "ne", "not-equal", "notequal":
 		result = !equal
 	default:
-		fmt.Fprintf(os.Stderr, "Unknown operator: %s\n", op)
-		os.Exit(2)
+		_, _ = fmt.Fprintf(stderr, "Unknown operator: %s\n", op)
+		return 2
 	}
 
-	fmt.Println(result)
+	_, _ = fmt.Fprintln(stdout, result)
 	if result {
-		os.Exit(0)
-	} else {
-		os.Exit(1)
+		return 0
 	}
+	return 1
 }

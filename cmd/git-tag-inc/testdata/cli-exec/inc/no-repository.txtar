@@ -1,0 +1,7 @@
+# actual executable fails in a directory with no Git repository
+exec-status 1 $CLI 'patch'
+! stdout '(?s).'
+cmp stderr want.stderr
+
+-- want.stderr --
+Error: repository does not exist. Are you in a git repository?

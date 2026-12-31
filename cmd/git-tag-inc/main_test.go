@@ -7,12 +7,12 @@
 package main
 
 import (
-	"os"
-	"os/exec"
-	"path/filepath"
-	"runtime"
-	"strings"
+	"bytes"
+	"errors"
+	"log"
 	"testing"
+
+	"github.com/go-git/go-git/v5"
 )
 
 func TestUsage(t *testing.T) {
@@ -28,53 +28,14 @@ func TestUsage(t *testing.T) {
 	}
 }
 
-func TestMain_NoGitRepo(t *testing.T) {
-	// Build the binary
-	tempDir, err := os.MkdirTemp("", "git-tag-inc-build")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
+func TestOpenRepository_NoGitRepo(t *testing.T) {
+	var stderr bytes.Buffer
+	repo, err := openRepository(t.TempDir(), log.New(&stderr, "", 0))
+	if repo != nil || !errors.Is(err, git.ErrRepositoryNotExists) {
+		t.Fatalf("openRepository = %v, %v; want ErrRepositoryNotExists", repo, err)
 	}
-	defer func() { _ = os.RemoveAll(tempDir) }()
-
-	exeName := "git-tag-inc"
-	if runtime.GOOS == "windows" {
-		exeName += ".exe"
-	}
-	exePath := filepath.Join(tempDir, exeName)
-	cmdBuild := exec.Command("go", "build", "-o", exePath, ".")
-	if out, err := cmdBuild.CombinedOutput(); err != nil {
-		t.Fatalf("Failed to build git-tag-inc: %v\nOutput: %s", err, out)
-	}
-
-	// Create a directory that is NOT a git repo
-	nonGitDir, err := os.MkdirTemp("", "non-git-repo")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-	defer func() { _ = os.RemoveAll(nonGitDir) }()
-
-	// Run the tool in the non-git dir
-	cmd := exec.Command(exePath, "patch")
-	cmd.Dir = nonGitDir
-	output, err := cmd.CombinedOutput()
-
-	// Expect exit code 1
-	if err == nil {
-		t.Errorf("Expected error (exit code 1), but got nil")
-	} else {
-		if exitError, ok := err.(*exec.ExitError); ok {
-			if exitError.ExitCode() != 1 {
-				t.Errorf("Expected exit code 1, got %d", exitError.ExitCode())
-			}
-		} else {
-			t.Errorf("Expected exec.ExitError, got %T: %v", err, err)
-		}
-	}
-
-	// Expect proper error message
-	outStr := string(output)
-	expected := "Error: repository does not exist. Are you in a git repository?"
-	if !strings.Contains(outStr, expected) {
-		t.Errorf("Expected output to contain %q, got: %q", expected, outStr)
+	const want = "Error: repository does not exist. Are you in a git repository?\n"
+	if got := stderr.String(); got != want {
+		t.Errorf("stderr = %q, want %q", got, want)
 	}
 }

@@ -169,6 +169,26 @@ If you install `go-md2man` you can regenerate it from the Markdown source:
 go-md2man -in=man/git-tag-inc.md -out=man/git-tag-inc.1
 ```
 
+## Testing
+
+Run the ordinary Go tests with `go test ./...`; they require no native Git
+executable or nested CLI builds. The comparison fixtures in
+`cmd/git-tag-cmp/testdata/cli` run the command in-process. To exercise the
+built CLIs and native Git with temporary repositories, run the opt-in
+integration tests (also run by Linux CI):
+
+```sh
+go test -tags=integration ./cmd/git-tag-inc -run '^(TestReleaseRemoteNativeGit|TestCLIExecutables)$'
+```
+
+CLI scenarios are individual embedded TXTAR files. Use `args.txt` (one
+literal argument per line, not shell syntax), `STDIN.txt`, `STDOUT.txt`,
+`STDERR.txt`, and `STATUS` (decimal exit status). Absent streams mean empty
+bytes; absent status means success. Streams compare exact decoded bytes;
+use `.quote` or `.base64` suffixes when a payload cannot be represented
+literally. Process smoke fixtures are in `cmd/git-tag-inc/testdata/cli-exec`;
+the native transport test additionally covers push and recovery side effects.
+
 ## git-tag-cmp
 
 You can use the included `git-tag-cmp` tool to compare tags or directories containing git repositories.
