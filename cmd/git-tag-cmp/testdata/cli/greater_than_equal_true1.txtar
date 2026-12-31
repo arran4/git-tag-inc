@@ -1,0 +1,7 @@
+# greater than equal true1
+exec git-tag-cmp 'v2.0.0>=v1.0.0'
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
+true

@@ -43,6 +43,12 @@ builds:
         goarch: arm
 archives:
   -
+    formats: [tar.gz]
+    files:
+      - LICENSE
+      - readme.md
+      - man/git-tag-inc.1
+      - man/git-tag-cmp.1
     format_overrides:
       - goos: windows
         formats: [ 'zip' ]
@@ -71,12 +77,12 @@ nfpms:
     section: default
     priority: extra
     contents:
-      - src: ./man/git-tag-inc.1
+      - src: man/git-tag-inc.1
         dst: /usr/share/man/man1/git-tag-inc.1
         type: doc
         file_info:
           mode: 0644
-      - src: ./man/git-tag-cmp.1
+      - src: man/git-tag-cmp.1
         dst: /usr/share/man/man1/git-tag-cmp.1
         type: doc
         file_info:
@@ -84,3 +90,4 @@ nfpms:
 
 release:
   draft: true
+  prerelease: auto

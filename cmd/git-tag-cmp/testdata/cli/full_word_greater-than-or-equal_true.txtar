@@ -1,0 +1,7 @@
+# full word greater-than-or-equal true
+exec git-tag-cmp 'v2.0.0' 'greater-than-or-equal' 'v1.0.0'
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
+true

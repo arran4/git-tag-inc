@@ -5,6 +5,14 @@ Flags:
 {{.Flags}}
 Use --version to display build information and credits.
 Use --print-version-only to output the next version without tagging.
+Use --output-tag to print the exact result of successful local tagging.
+
+Release selection and preparation use the same options and increment commands:
+  {{.ProgramName}} --stable-base --print-version-only patch rc
+  {{.ProgramName}} --remote origin --stable-base --print-version-only minor
+  {{.ProgramName}} --remote origin --branch main --commit SHA --push minor
+  {{.ProgramName}} --remote origin --branch main --commit SHA --existing-tag v1.2.3
+The caller owns build validation and release publication.
 
 String Mode (Offline Use):
 If `--base-version <tag>` or a solitary `-` argument is provided, the tool runs

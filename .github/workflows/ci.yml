@@ -347,6 +347,9 @@ jobs:
           cache: true
       - name: Test
         run: go test ./... -v
+      - name: CLI executable and native Git integration
+        if: runner.os == 'Linux'
+        run: go test -tags=integration ./cmd/git-tag-inc -run '^(TestReleaseRemoteNativeGit|TestCLIExecutables)$'
 
   go-vet:
     name: Go vet
@@ -534,5 +537,5 @@ jobs:
           TAG: ${{ needs.release-context.outputs.release_tag }}
         run: |
           set -euo pipefail
-          test -s candidate/pull-packager-index.json
+          bash scripts/verify-package-candidate.sh candidate "$TAG"
           gh release edit "$TAG" --draft=false
