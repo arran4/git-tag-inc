@@ -1,0 +1,51 @@
+name: Pull Packager candidate verification
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    name: Native snapshot and archive contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: check
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --snapshot --clean
+      - name: Verify actual native and cross-platform archives
+        run: bash scripts/verify-snapshot.sh dist
+  candidate:
+    name: Generate historical candidate without publishing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Immutable pre-adoption fixture with both binaries and both ARM32 variants.
+      # This is compatibility evidence, not the version used for future releases.
+      - uses: arran4/pull-packager@latest
+        with:
+          mode: release
+          tag: v1.3.11
+          output: candidate
+      - name: Verify package index and multi-binary recipes
+        run: bash scripts/verify-package-candidate.sh candidate v1.3.11 false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-candidate
+          path: candidate/
+          if-no-files-found: error
