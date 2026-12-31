@@ -4,9 +4,6 @@ package main
 
 import (
 	"context"
-	"embed"
-	"errors"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"fortio.org/testscript"
 	"github.com/arran4/git-tag-inc"
 	"github.com/arran4/git-tag-inc/internal/clitest"
 )
@@ -100,9 +98,6 @@ func TestReleaseRemoteNativeGit(t *testing.T) {
 	}
 }
 
-//go:embed testdata/cli-exec/*/*.txtar
-var executableFixtures embed.FS
-
 func TestCLIExecutables(t *testing.T) {
 	dir := t.TempDir()
 	inc := buildCLI(t, dir, "git-tag-inc", ".")
@@ -113,21 +108,18 @@ func TestCLIExecutables(t *testing.T) {
 		name, path string
 	}{{"inc", inc}, {"cmp", cmp}} {
 		t.Run(executable.name, func(t *testing.T) {
-			clitest.Run(t, executableFixtures, "testdata/cli-exec/"+executable.name+"/*.txtar",
-				func(t *testing.T, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-					cmd := exec.CommandContext(t.Context(), executable.path, args...)
-					cmd.Dir = dir
-					cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
-					err := cmd.Run()
-					if err == nil {
-						return 0
-					}
-					var exitErr *exec.ExitError
-					if !errors.As(err, &exitErr) {
-						t.Fatalf("run %s: %v", executable.name, err)
-					}
-					return exitErr.ExitCode()
-				})
+			testscript.Run(t, testscript.Params{
+				Dir:                "testdata/cli-exec/" + executable.name,
+				Cmds:               clitest.Commands(),
+				RequireUniqueNames: true,
+				Setup: func(env *testscript.Env) error {
+					env.Setenv("CLI", executable.path)
+					env.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+					env.Setenv("GIT_TERMINAL_PROMPT", "0")
+					env.Setenv("GIT_ALLOW_PROTOCOL", "file")
+					return nil
+				},
+			})
 		})
 	}
 }

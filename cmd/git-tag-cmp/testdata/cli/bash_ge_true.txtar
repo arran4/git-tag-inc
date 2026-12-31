@@ -1,7 +1,7 @@
-test: bash ge true
--- args.txt --
-v2.0.0
--ge
-v1.0.0
--- STDOUT.txt --
+# bash ge true
+exec git-tag-cmp 'v2.0.0' '-ge' 'v1.0.0'
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
 true

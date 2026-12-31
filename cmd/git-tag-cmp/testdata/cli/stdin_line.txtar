@@ -1,5 +1,11 @@
-test: compare a normal newline-terminated stdin line
--- STDIN.txt --
+# compare a normal newline-terminated stdin line
+stdin input
+exec git-tag-cmp
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- input --
 v1.0.0 < v2.0.0
--- STDOUT.txt --
+
+-- want.stdout --
 true

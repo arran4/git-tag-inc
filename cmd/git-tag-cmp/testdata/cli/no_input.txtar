@@ -1,5 +1,7 @@
-test: no input
--- STDERR.txt --
+# no input
+exec-status 2 git-tag-cmp
+! stdout '(?s).'
+cmp stderr want.stderr
+
+-- want.stderr --
 Usage: git-tag-cmp <tag1> <op> <tag2>
--- STATUS --
-2

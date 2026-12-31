@@ -1,5 +1,7 @@
-test: less than true
--- args.txt --
-v1.0.0<v2.0.0
--- STDOUT.txt --
+# less than true
+exec git-tag-cmp 'v1.0.0<v2.0.0'
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
 true

@@ -1,5 +1,9 @@
-test: stdin
--- STDIN.txt.quote --
-"v1.0.0 < v2.0.0"
--- STDOUT.txt --
+# stdin
+write-raw input 'v1.0.0 < v2.0.0'
+stdin input
+exec git-tag-cmp
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
 true

@@ -1,7 +1,7 @@
-test: actual executable reports a command error instead of a false comparison
--- args.txt --
-v1.0.0v2.0.0
--- STDERR.txt --
+# actual executable reports a command error instead of a false comparison
+exec-status 2 $CLI 'v1.0.0v2.0.0'
+! stdout '(?s).'
+cmp stderr want.stderr
+
+-- want.stderr --
 Invalid format. Expected <tag1> <op> <tag2>
--- STATUS --
-2

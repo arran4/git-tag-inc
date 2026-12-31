@@ -1,7 +1,9 @@
-test: actual executable receives non-newline-terminated input on stdin
--- STDIN.txt.quote --
-"v2.0.0 < v1.0.0"
--- STDOUT.txt --
+# actual executable receives non-newline-terminated input on stdin
+write-raw input 'v2.0.0 < v1.0.0'
+stdin input
+exec-status 1 $CLI
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
 false
--- STATUS --
-1

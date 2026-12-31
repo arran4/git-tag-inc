@@ -1,5 +1,9 @@
-test: stdin full word ops
--- STDIN.txt.quote --
-"v1.0.0 less-than-or-equal v2.0.0"
--- STDOUT.txt --
+# stdin full word ops
+write-raw input 'v1.0.0 less-than-or-equal v2.0.0'
+stdin input
+exec git-tag-cmp
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
 true

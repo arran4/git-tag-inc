@@ -1,7 +1,7 @@
-test: actual executable compares argument operands
--- args.txt --
-v1.0.0
-<
-v2.0.0
--- STDOUT.txt --
+# actual executable compares argument operands
+exec $CLI 'v1.0.0' '<' 'v2.0.0'
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
 true

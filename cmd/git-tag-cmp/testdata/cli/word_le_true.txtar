@@ -1,7 +1,7 @@
-test: word le true
--- args.txt --
-v1.0.0
-le
-v2.0.0
--- STDOUT.txt --
+# word le true
+exec git-tag-cmp 'v1.0.0' 'le' 'v2.0.0'
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
 true

@@ -1,7 +1,7 @@
-test: invalid tag1
--- args.txt --
-invalid<v1.0.0
--- STDERR.txt --
+# invalid tag1
+exec-status 2 git-tag-cmp 'invalid<v1.0.0'
+! stdout '(?s).'
+cmp stderr want.stderr
+
+-- want.stderr --
 Invalid tag or path: invalid
--- STATUS --
-2

@@ -1,7 +1,7 @@
-test: full word not-equal true
--- args.txt --
-v1.0.0
-not-equal
-v2.0.0
--- STDOUT.txt --
+# full word not-equal true
+exec git-tag-cmp 'v1.0.0' 'not-equal' 'v2.0.0'
+cmp stdout want.stdout
+! stderr '(?s).'
+
+-- want.stdout --
 true

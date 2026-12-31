@@ -1,22 +1,28 @@
 package main
 
 import (
-	"embed"
-	"io"
+	"os"
 	"testing"
 
+	"fortio.org/testscript"
 	"github.com/arran4/git-tag-inc/internal/clitest"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/storage/memory"
 )
 
-//go:embed testdata/cli/*.txtar
-var cliFixtures embed.FS
+func TestMain(m *testing.M) {
+	os.Exit(testscript.RunMain(m, map[string]func() int{
+		"git-tag-cmp": func() int { main(); return 0 },
+	}))
+}
 
 func TestRun(t *testing.T) {
-	clitest.Run(t, cliFixtures, "testdata/cli/*.txtar", func(_ *testing.T, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-		return run(args, stdin, stdout, stderr)
+	testscript.Run(t, testscript.Params{
+		Dir:                 "testdata/cli",
+		Cmds:                clitest.Commands(),
+		RequireUniqueNames:  true,
+		RequireExplicitExec: true,
 	})
 }
 
